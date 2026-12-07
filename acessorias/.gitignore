@@ -1,0 +1,4 @@
+.env
+.sync_estado.json
+saida/
+__pycache__/
