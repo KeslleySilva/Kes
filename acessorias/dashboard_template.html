@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Entregas · Acessórias</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --page: #0b1220;
+    --card: #131c2e;
+    --card-2: #1a2438;
+    --border: rgba(255,255,255,0.08);
+    --text: #eef2f7;
+    --text-2: #9aa6b8;
+    --grid: #26314a;
+    --axis: #3a465f;
+    /* status (paleta fixa de status) */
+    --ok: #0aac23;        /* entregue no prazo */
+    --late-done: #fbb315; /* entregue com atraso */
+    --late: #dc3c3d;      /* atrasada (não entregue) */
+    --pending: #6b7891;   /* pendente, prazo não venceu */
+    --accent: #2dd4a7;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); color: var(--text);
+         font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 16px 14px 40px; }
+  header h1 { font-size: 17px; margin: 0 0 2px; }
+  header p { margin: 0 0 14px; color: var(--text-2); font-size: 12px; }
+
+  .tabs { display: flex; gap: 6px; background: var(--card); border: 1px solid var(--border);
+          border-radius: 12px; padding: 4px; }
+  .tabs button { flex: 1; border: 1px solid transparent; background: none; color: var(--text-2);
+                 font: inherit; font-weight: 600; padding: 9px 0; border-radius: 9px; cursor: pointer; }
+  .tabs button[aria-selected="true"] { background: #12382f; color: var(--accent); border-color: #1f6b56; }
+
+  .nav { display: flex; align-items: center; justify-content: space-between; margin: 14px 2px; }
+  .nav button { width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--border);
+                background: var(--card-2); color: var(--text); font-size: 18px; cursor: pointer; }
+  .nav button:disabled { opacity: .3; cursor: default; }
+  .nav strong { font-size: 15px; }
+
+  .filters { display: flex; gap: 8px; margin-bottom: 14px; }
+  .filters select { flex: 1; background: var(--card); color: var(--text); border: 1px solid var(--border);
+                    border-radius: 10px; padding: 9px 10px; font: inherit; }
+
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+          padding: 16px; margin-bottom: 14px; }
+  .card h2 { font-size: 15px; margin: 0 0 12px; display: flex; justify-content: space-between;
+             align-items: baseline; gap: 8px; }
+  .card h2 small { color: var(--text-2); font-weight: 400; font-size: 12px; }
+  .eyebrow { letter-spacing: .08em; text-transform: uppercase; color: var(--text-2);
+             font-size: 12px; font-weight: 600; }
+
+  .gauge { position: relative; max-width: 300px; margin: 8px auto 0; }
+  .gauge svg { width: 100%; display: block; }
+  .gauge .center { position: absolute; left: 0; right: 0; bottom: 6px; text-align: center; }
+  .gauge .big { font-size: 44px; font-weight: 800; line-height: 1; }
+  .badge { display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; padding: 3px 10px;
+           border-radius: 999px; background: var(--card-2); font-size: 12px; font-weight: 600; }
+  .badge i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+  .sub { text-align: center; color: var(--text-2); margin-top: 10px; font-size: 13px; }
+
+  .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .tile { background: var(--card-2); border-radius: 12px; padding: 12px; }
+  .tile .lbl { color: var(--text-2); font-size: 13px; display: flex; align-items: center; gap: 6px; }
+  .tile .val { font-size: 24px; font-weight: 700; margin: 4px 0 2px; }
+  .tile .pct { color: var(--text-2); font-size: 12px; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; flex: none; }
+
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: var(--text-2);
+            margin-bottom: 8px; }
+  .legend span { display: inline-flex; align-items: center; gap: 5px; }
+  .chart svg { width: 100%; display: block; overflow: visible; }
+  .chart text { fill: var(--text-2); font-size: 11px; }
+  .pill { background: #12382f; color: var(--accent); border-radius: 999px; padding: 2px 10px;
+          font-size: 12px; font-weight: 600; }
+
+  .dept { margin-bottom: 14px; }
+  .dept summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between;
+                  align-items: center; padding: 12px 14px; background: var(--card-2);
+                  border-radius: 12px; font-weight: 700; }
+  .dept summary::-webkit-details-marker { display: none; }
+  .dept summary .meta { color: var(--text-2); font-weight: 400; font-size: 12px; }
+  .dept summary .caret { transition: transform .15s; display: inline-block; margin-right: 6px; }
+  .dept[open] summary .caret { transform: rotate(90deg); }
+  .row { display: grid; grid-template-columns: 1fr 86px 60px; gap: 10px; align-items: center;
+         padding: 12px 4px; border-bottom: 1px solid var(--border); }
+  .row:last-child { border-bottom: 0; }
+  .name { font-weight: 600; }
+  .bar { display: flex; gap: 2px; height: 6px; margin: 7px 0 3px; border-radius: 3px; overflow: hidden;
+         background: var(--grid); }
+  .bar div { height: 100%; }
+  .bar div:first-child { border-radius: 3px 0 0 3px; }
+  .bar div:last-child { border-radius: 0 3px 3px 0; }
+  .counts { color: var(--text-2); font-size: 11px; text-align: right; font-variant-numeric: tabular-nums; }
+  .perf { text-align: right; font-weight: 800; font-size: 16px; }
+  .perf small { display: block; font-weight: 400; font-size: 11px; color: var(--text-2); }
+  .late { text-align: right; font-size: 12px; color: var(--text-2); }
+  .late b { display: block; font-size: 15px; }
+  .late b.has { color: #ff7b7b; }
+  .colhead { display: grid; grid-template-columns: 1fr 86px 60px; gap: 10px; padding: 0 4px 6px;
+             color: var(--text-2); font-size: 12px; font-weight: 600; }
+  .colhead span:not(:first-child) { text-align: right; }
+  .empty { color: var(--text-2); text-align: center; padding: 18px 0; }
+
+  #tip { position: fixed; pointer-events: none; z-index: 10; background: #0d1526; border: 1px solid var(--axis);
+         border-radius: 8px; padding: 8px 10px; font-size: 12px; display: none; min-width: 150px;
+         box-shadow: 0 6px 20px rgba(0,0,0,.4); }
+  #tip .t { font-weight: 700; margin-bottom: 4px; }
+  #tip .r { display: flex; justify-content: space-between; gap: 12px; }
+  #tip .r span:first-child { display: inline-flex; align-items: center; gap: 5px; color: var(--text-2); }
+  footer { color: var(--text-2); font-size: 11px; text-align: center; margin-top: 10px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Entregas · Acessórias</h1>
+    <p id="gerado"></p>
+  </header>
+
+  <div class="tabs" role="tablist">
+    <button role="tab" data-p="dia">Dia</button>
+    <button role="tab" data-p="semana" aria-selected="true">Semana</button>
+    <button role="tab" data-p="mes">Mês</button>
+  </div>
+
+  <div class="nav">
+    <button id="prev" aria-label="Período anterior">‹</button>
+    <strong id="rotulo"></strong>
+    <button id="next" aria-label="Próximo período">›</button>
+  </div>
+
+  <div class="filters">
+    <select id="fDpto" aria-label="Departamento"></select>
+  </div>
+
+  <section class="card">
+    <div class="eyebrow">Entregas realizadas</div>
+    <div class="gauge">
+      <svg viewBox="0 0 300 165" id="gauge" role="img"></svg>
+      <div class="center">
+        <div class="big" id="pct">–</div>
+        <div class="badge" id="nivel"></div>
+      </div>
+    </div>
+    <div class="sub" id="resumo"></div>
+  </section>
+
+  <section class="card">
+    <h2>Distribuição das entregas <small id="total"></small></h2>
+    <div class="tiles" id="tiles"></div>
+  </section>
+
+  <section class="card chart">
+    <h2><span id="tituloGrafico">Entregas por dia</span> <span class="pill" id="pico"></span></h2>
+    <div class="legend" id="legend"></div>
+    <svg id="bars" role="img"></svg>
+  </section>
+
+  <section>
+    <h2 style="font-size:15px;margin:18px 2px 10px">Colaboradores por departamento</h2>
+    <div id="colabs"></div>
+  </section>
+
+  <footer>Base: data de prazo da entrega. % realizadas = entregues ÷ (total − dispensadas).
+    Tendência comparada ao período anterior.</footer>
+</div>
+<div id="tip"></div>
+
+<script>
+const DADOS = /*__DADOS__*/null;
+
+const CATS = [
+  { k: "entregue",        nome: "No prazo",            cor: "var(--ok)" },
+  { k: "entregue_atraso", nome: "Entregue c/ atraso",  cor: "var(--late-done)" },
+  { k: "atrasada",        nome: "Atrasada",            cor: "var(--late)" },
+  { k: "pendente",        nome: "Pendente",            cor: "var(--pending)" },
+];
+const DIAS = ["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"];
+const MESES = ["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
+
+const C = Object.fromEntries(DADOS.colunas.map((c, i) => [c, i]));
+const LINHAS = DADOS.entregas.filter(r => r[C.prazo]);
+const iso = d => d.toISOString().slice(0, 10);
+const parse = s => new Date(s + "T00:00:00Z");
+const add = (d, n) => new Date(d.getTime() + n * 864e5);
+const br = d => `${String(d.getUTCDate()).padStart(2,"0")}/${String(d.getUTCMonth()+1).padStart(2,"0")}`;
+const fmtPct = v => v == null ? "–" : v.toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + "%";
+const n = v => v.toLocaleString("pt-BR");
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;" }[c]));
+
+const HOJE = (() => { // hoje em Brasília
+  const p = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date());
+  return parse(p);
+})();
+const INICIO_DADOS = parse(DADOS.inicio), FIM_DADOS = parse(DADOS.fim);
+
+let estado = { p: "semana", ref: HOJE, dpto: "" };
+
+function intervalo(p, ref) {
+  if (p === "dia") return [ref, ref];
+  if (p === "semana") { const ini = add(ref, -ref.getUTCDay()); return [ini, add(ini, 6)]; }
+  const ini = new Date(Date.UTC(ref.getUTCFullYear(), ref.getUTCMonth(), 1));
+  return [ini, add(new Date(Date.UTC(ref.getUTCFullYear(), ref.getUTCMonth() + 1, 1)), -1)];
+}
+function deslocar(p, ref, dir) {
+  if (p === "dia") return add(ref, dir);
+  if (p === "semana") return add(ref, 7 * dir);
+  return new Date(Date.UTC(ref.getUTCFullYear(), ref.getUTCMonth() + dir, 1));
+}
+function rotulo(p, [a, b]) {
+  if (p === "dia") return `${DIAS[a.getUTCDay()]}, ${br(a)}/${a.getUTCFullYear()}`;
+  if (p === "semana") return `Semana ${br(a)} – ${br(b)}/${b.getUTCFullYear()}`;
+  const m = MESES[a.getUTCMonth()]; return `${m[0].toUpperCase() + m.slice(1)} ${a.getUTCFullYear()}`;
+}
+
+function filtrar([a, b], dpto) {
+  const ia = iso(a), ib = iso(b);
+  return LINHAS.filter(r => r[C.prazo] >= ia && r[C.prazo] <= ib && (!dpto || r[C.dpto] === dpto));
+}
+function contar(rows) {
+  const c = { entregue: 0, entregue_atraso: 0, atrasada: 0, pendente: 0, dispensada: 0 };
+  rows.forEach(r => c[r[C.cat]]++);
+  c.base = c.entregue + c.entregue_atraso + c.atrasada + c.pendente;
+  c.feitas = c.entregue + c.entregue_atraso;
+  c.pct = c.base ? 100 * c.feitas / c.base : null;
+  return c;
+}
+function nivel(p) {
+  if (p == null) return ["Sem entregas", "var(--pending)"];
+  if (p >= 90) return ["Ótimo", "var(--ok)"];
+  if (p >= 70) return ["Moderado", "var(--late-done)"];
+  return ["Crítico", "var(--late)"];
+}
+
+/* ---------- tooltip ---------- */
+const tip = document.getElementById("tip");
+function mostrarTip(ev, titulo, c) {
+  tip.innerHTML = `<div class="t">${esc(titulo)}</div>` + CATS.map(k =>
+    `<div class="r"><span><i class="dot" style="background:${k.cor}"></i>${k.nome}</span><b>${n(c[k.k])}</b></div>`).join("") +
+    (c.dispensada ? `<div class="r"><span>Dispensadas</span><b>${n(c.dispensada)}</b></div>` : "") +
+    `<div class="r" style="margin-top:4px"><span>Realizadas</span><b>${fmtPct(c.pct)}</b></div>`;
+  tip.style.display = "block";
+  const x = Math.min(ev.clientX + 12, innerWidth - tip.offsetWidth - 8);
+  const y = Math.max(8, ev.clientY - tip.offsetHeight - 12);
+  tip.style.left = x + "px"; tip.style.top = y + "px";
+}
+const esconderTip = () => tip.style.display = "none";
+document.addEventListener("scroll", esconderTip, { passive: true });
+
+/* ---------- gauge ---------- */
+function desenharGauge(c) {
+  const cx = 150, cy = 150, r = 120, w = 22;
+  const pt = a => [cx - r * Math.cos(a), cy - r * Math.sin(a)];
+  const arco = (a0, a1, cor) => {
+    const [x0, y0] = pt(a0), [x1, y1] = pt(a1);
+    return `<path d="M${x0} ${y0} A${r} ${r} 0 0 1 ${x1} ${y1}" stroke="${cor}" stroke-width="${w}" fill="none" stroke-linecap="butt"/>`;
+  };
+  let svg = `<path d="M${cx - r} ${cy} A${r} ${r} 0 0 1 ${cx + r} ${cy}" stroke="var(--grid)" stroke-width="${w}" fill="none" stroke-linecap="round"/>`;
+  if (c.base) {
+    const gap = 0.012; let a = 0;
+    const partes = CATS.map(k => [c[k.k] / c.base * Math.PI, k.cor]).filter(([v]) => v > 0);
+    partes.forEach(([v, cor], i) => {
+      const a0 = a + (i ? gap / 2 : 0), a1 = a + v - (i < partes.length - 1 ? gap / 2 : 0);
+      if (a1 > a0) svg += arco(a0, a1, cor);
+      a += v;
+    });
+    // pontas arredondadas nas extremidades
+    svg += `<circle cx="${cx - r}" cy="${cy}" r="${w/2}" fill="${partes[0][1]}"/>`;
+    svg += `<circle cx="${cx + r}" cy="${cy}" r="${w/2}" fill="${partes[partes.length-1][1]}"/>`;
+  }
+  const g = document.getElementById("gauge");
+  g.innerHTML = svg;
+  g.setAttribute("aria-label", `Entregas realizadas: ${fmtPct(c.pct)}`);
+  g.onmousemove = ev => mostrarTip(ev, "Período", c); g.onmouseleave = esconderTip;
+}
+
+/* ---------- barras ---------- */
+function desenharBarras(grupos, destaque) {
+  const svg = document.getElementById("bars");
+  const W = 640, H = 220, padL = 34, padB = 26, padT = 8;
+  const max = Math.max(1, ...grupos.map(g => g.c.base + g.c.dispensada * 0));
+  const passo = niceStep(max), topo = Math.ceil(max / passo) * passo;
+  const y = v => padT + (H - padT - padB) * (1 - v / topo);
+  const bw = (W - padL) / grupos.length, larg = Math.min(34, bw * 0.62);
+  let s = "";
+  for (let v = 0; v <= topo; v += passo) {
+    s += `<line x1="${padL}" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="${v ? "var(--grid)" : "var(--axis)"}" stroke-dasharray="${v ? "3 4" : ""}"/>`;
+    s += `<text x="${padL - 6}" y="${y(v) + 4}" text-anchor="end">${n(v)}</text>`;
+  }
+  const mostrarRot = grupos.length <= 12 ? 1 : Math.ceil(grupos.length / 10);
+  grupos.forEach((g, i) => {
+    const x = padL + i * bw + (bw - larg) / 2;
+    let acc = 0; const segs = CATS.map(k => [g.c[k.k], k.cor]).filter(([v]) => v > 0);
+    segs.forEach(([v, cor], j) => {
+      const y1 = y(acc), y0 = y(acc + v);
+      const h = Math.max(0, y1 - y0 - (j ? 2 : 0));
+      const topoSeg = j === segs.length - 1;
+      s += topoSeg
+        ? `<path d="${barraTopo(x, y0, larg, h, 4)}" fill="${cor}"/>`
+        : `<rect x="${x}" y="${y0}" width="${larg}" height="${h}" fill="${cor}"/>`;
+      acc += v;
+    });
+    if (i % mostrarRot === 0)
+      s += `<text x="${x + larg / 2}" y="${H - 8}" text-anchor="middle" style="${g.k === destaque ? "fill:var(--text);font-weight:700" : ""}">${esc(g.rot)}</text>`;
+    s += `<rect x="${padL + i * bw}" y="0" width="${bw}" height="${H - padB}" fill="transparent" data-i="${i}"/>`;
+  });
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  svg.innerHTML = s;
+  svg.onmousemove = ev => { const i = ev.target.dataset?.i; if (i == null) return esconderTip();
+    mostrarTip(ev, grupos[i].tit, grupos[i].c); };
+  svg.onmouseleave = esconderTip;
+}
+function barraTopo(x, y, w, h, r) {
+  r = Math.min(r, h, w / 2);
+  return `M${x} ${y + h} V${y + r} Q${x} ${y} ${x + r} ${y} H${x + w - r} Q${x + w} ${y} ${x + w} ${y + r} V${y + h} Z`;
+}
+function niceStep(max) {
+  const raw = max / 4, mag = 10 ** Math.floor(Math.log10(raw));
+  return [1, 2, 2.5, 5, 10].map(m => m * mag).find(s => s >= raw) || mag * 10;
+}
+
+/* ---------- colaboradores ---------- */
+function desenharColabs(rows, rowsAnt) {
+  const porDpto = {};
+  rows.forEach(r => ((porDpto[r[C.dpto]] ??= {})[r[C.resp]] ??= []).push(r));
+  const ant = {};
+  rowsAnt.forEach(r => ((ant[r[C.dpto] + "|" + r[C.resp]]) ??= []).push(r));
+  const dptos = Object.keys(porDpto).sort((a, b) => a.localeCompare(b, "pt-BR"));
+  if (!dptos.length) { document.getElementById("colabs").innerHTML = `<div class="card empty">Nenhuma entrega com prazo neste período.</div>`; return; }
+
+  document.getElementById("colabs").innerHTML = dptos.map(d => {
+    const cd = contar(Object.values(porDpto[d]).flat());
+    const pessoas = Object.entries(porDpto[d]).map(([nome, rs]) => ({ nome, c: contar(rs),
+      a: ant[d + "|" + nome] ? contar(ant[d + "|" + nome]) : null }))
+      .sort((x, y) => (y.c.pct ?? -1) - (x.c.pct ?? -1) || y.c.base - x.c.base);
+    return `<details class="dept card" open style="padding:8px">
+      <summary><span><span class="caret">›</span>${esc(d)}</span>
+        <span class="meta">${fmtPct(cd.pct)} · ${n(cd.feitas)}/${n(cd.base)} · ${pessoas.length} colab.</span></summary>
+      <div style="padding:10px 6px 0">
+        <div class="colhead"><span>Colaborador</span><span>Realizadas</span><span>Atrasadas</span></div>
+        ${pessoas.map(p => linhaColab(p, d)).join("")}
+      </div></details>`;
+  }).join("");
+
+  document.querySelectorAll(".bar").forEach(el => {
+    const c = JSON.parse(el.dataset.c);
+    el.parentElement.onmousemove = ev => mostrarTip(ev, el.dataset.t, c);
+    el.parentElement.onmouseleave = esconderTip;
+  });
+}
+function linhaColab({ nome, c, a }, d) {
+  const tot = c.base || 1;
+  const segs = CATS.map(k => c[k.k] ? `<div style="width:${100 * c[k.k] / tot}%;background:${k.cor}"></div>` : "").join("");
+  const [, cor] = nivel(c.pct);
+  let seta = "", txtSeta = "";
+  if (a && a.pct != null && c.pct != null) {
+    const dlt = c.pct - a.pct;
+    seta = Math.abs(dlt) < 1 ? "→" : dlt > 0 ? "↑" : "↓";
+    txtSeta = `${dlt > 0 ? "+" : ""}${dlt.toFixed(0)} p.p.`;
+  }
+  return `<div class="row">
+    <div><div class="name">${esc(nome)}</div>
+      <div class="bar" data-t="${esc(nome)} · ${esc(d)}" data-c='${JSON.stringify(c)}'>${segs}</div>
+      <div class="counts">${n(c.feitas)} / ${n(c.base)} entregas${c.dispensada ? ` · ${n(c.dispensada)} disp.` : ""}</div></div>
+    <div class="perf" style="color:${cor}">${fmtPct(c.pct)} ${seta}<small>${txtSeta || "&nbsp;"}</small></div>
+    <div class="late"><b class="${c.atrasada ? "has" : ""}">${c.atrasada ? "⚠ " : ""}${n(c.atrasada)}</b>em atraso</div>
+  </div>`;
+}
+
+/* ---------- render ---------- */
+function render() {
+  const { p, ref, dpto } = estado;
+  const iv = intervalo(p, ref);
+  const ivAnt = intervalo(p, deslocar(p, ref, -1));
+  document.querySelectorAll(".tabs button").forEach(b => b.setAttribute("aria-selected", b.dataset.p === p));
+  document.getElementById("rotulo").textContent = rotulo(p, iv);
+  document.getElementById("prev").disabled = deslocar(p, ref, -1) < intervalo(p, INICIO_DADOS)[0];
+  document.getElementById("next").disabled = intervalo(p, deslocar(p, ref, 1))[0] > FIM_DADOS;
+
+  const rows = filtrar(iv, dpto);
+  const rowsAnt = ivAnt[0] >= INICIO_DADOS ? filtrar(ivAnt, dpto) : [];
+  const c = contar(rows);
+
+  desenharGauge(c);
+  document.getElementById("pct").textContent = fmtPct(c.pct);
+  const [nv, cor] = nivel(c.pct);
+  document.getElementById("nivel").innerHTML = `<i style="background:${cor}"></i>${nv}`;
+  document.getElementById("resumo").textContent =
+    `${n(c.feitas)} de ${n(c.base)} entregas realizadas` + (c.dispensada ? ` · ${n(c.dispensada)} dispensadas` : "");
+  document.getElementById("total").textContent = `${n(c.base)} no período`;
+  document.getElementById("tiles").innerHTML = CATS.map(k => `<div class="tile">
+      <div class="lbl"><i class="dot" style="background:${k.cor}"></i>${k.nome}</div>
+      <div class="val">${n(c[k.k])}</div>
+      <div class="pct">${fmtPct(c.base ? 100 * c[k.k] / c.base : null)} do total</div></div>`).join("");
+
+  // gráfico: por dia (semana/mês) ou por departamento (dia)
+  let grupos, destaque = iso(HOJE);
+  if (p === "dia") {
+    document.getElementById("tituloGrafico").textContent = "Entregas por departamento";
+    const dp = {}; rows.forEach(r => (dp[r[C.dpto]] ??= []).push(r));
+    grupos = Object.keys(dp).sort().map(d => ({ k: d, rot: d.length > 9 ? d.slice(0, 8) + "…" : d, tit: d, c: contar(dp[d]) }));
+  } else {
+    document.getElementById("tituloGrafico").textContent = "Entregas por dia (prazo)";
+    grupos = [];
+    for (let d = iv[0]; d <= iv[1]; d = add(d, 1)) {
+      const k = iso(d), rs = rows.filter(r => r[C.prazo] === k);
+      grupos.push({ k, rot: p === "semana" ? DIAS[d.getUTCDay()] : String(d.getUTCDate()),
+                    tit: `${DIAS[d.getUTCDay()]}, ${br(d)}`, c: contar(rs) });
+    }
+  }
+  if (!grupos.length) grupos = [{ k: "", rot: "", tit: "", c: contar([]) }];
+  const pico = grupos.reduce((m, g) => g.c.base > m.c.base ? g : m, grupos[0]);
+  document.getElementById("pico").textContent = pico.c.base ? `Pico: ${pico.tit.split(",")[0]}` : "";
+  document.getElementById("legend").innerHTML = CATS.map(k =>
+    `<span><i class="dot" style="background:${k.cor}"></i>${k.nome}</span>`).join("");
+  desenharBarras(grupos, destaque);
+  desenharColabs(rows, rowsAnt);
+}
+
+/* ---------- eventos ---------- */
+document.getElementById("gerado").textContent =
+  `Atualizado em ${DADOS.gerado_em} · prazos de ${br(INICIO_DADOS)} a ${br(FIM_DADOS)}/${FIM_DADOS.getUTCFullYear()}`;
+const sel = document.getElementById("fDpto");
+sel.innerHTML = `<option value="">Todos os departamentos</option>` +
+  [...new Set(LINHAS.map(r => r[C.dpto]))].sort().map(d => `<option>${esc(d)}</option>`).join("");
+sel.onchange = () => { estado.dpto = sel.value; render(); };
+document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => { estado.p = b.dataset.p; render(); });
+document.getElementById("prev").onclick = () => { estado.ref = deslocar(estado.p, estado.ref, -1); render(); };
+document.getElementById("next").onclick = () => { estado.ref = deslocar(estado.p, estado.ref, 1); render(); };
+render();
+</script>
+</body>
+</html>
