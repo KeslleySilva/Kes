@@ -68,3 +68,29 @@ Ferramentas expostas pelo MCP: `consultar_companies`, `consultar_deliveries`, `c
 `consultar_requests`, `consultar_users`, `consultar_departments`, `consultar_tags`,
 `consultar_company_groups`, `consultar_matrices`, além de outras de cadastro (`cadastrar_*`).
 As de cadastro **alteram dados** no Acessórias.
+
+## 5. Dashboard de entregas (estilo WorkMonitor)
+
+```
+python3 dashboard.py            # busca na API (~10 min) e gera saida/dashboard.html
+python3 dashboard.py --cache    # só regera o HTML com o último download
+```
+
+Abra `saida/dashboard.html` no navegador (funciona offline, inclusive no celular). O dashboard mostra:
+
+- abas **Dia / Semana / Mês** com navegação ‹ ›. A aba Semana abre na última semana fechada;
+- velocímetro com o **% de entregas realizadas**, calculado como entregues ÷ (total − dispensadas), considerando a data de prazo;
+- distribuição em quatro grupos: no prazo, entregue com atraso, atrasada e pendente. Mostra também as entregas por dia;
+- lista de **colaboradores agrupados por departamento**, com tendência (↑↓) em relação ao período anterior.
+
+Como cada status do Acessórias é agrupado:
+
+| Grupo | Status |
+|---|---|
+| No prazo | Ent. antecipada, Ent. PzTéc, Ent. justificada |
+| Entregue c/ atraso | Ent. atrasada |
+| Atrasada | Atrasada!, Atraso justificado |
+| Pendente | Pendente, Prazo técnico, Pend. justificada |
+| Fora do cálculo | Dispensada |
+
+O colaborador considerado é o **responsável pelo prazo** da entrega. A pasta `saida/` contém dados reais e não vai para o git.

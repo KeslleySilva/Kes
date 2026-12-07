@@ -198,7 +198,9 @@ const HOJE = (() => { // hoje em Brasília
 })();
 const INICIO_DADOS = parse(DADOS.inicio), FIM_DADOS = parse(DADOS.fim);
 
-let estado = { p: "semana", ref: HOJE, dpto: "" };
+// Padrão: dia = hoje, semana = última semana fechada, mês = mês atual.
+const REF_PADRAO = { dia: HOJE, semana: add(HOJE, -7), mes: HOJE };
+let estado = { p: "semana", ref: REF_PADRAO.semana, dpto: "" };
 
 function intervalo(p, ref) {
   if (p === "dia") return [ref, ref];
@@ -281,7 +283,7 @@ function desenharGauge(c) {
 /* ---------- barras ---------- */
 function desenharBarras(grupos, destaque) {
   const svg = document.getElementById("bars");
-  const W = 640, H = 220, padL = 34, padB = 26, padT = 8;
+  const W = Math.max(300, svg.clientWidth || svg.parentElement.clientWidth - 32), H = 220, padL = 34, padB = 26, padT = 8;
   const max = Math.max(1, ...grupos.map(g => g.c.base + g.c.dispensada * 0));
   const passo = niceStep(max), topo = Math.ceil(max / passo) * passo;
   const y = v => padT + (H - padT - padB) * (1 - v / topo);
@@ -329,13 +331,15 @@ function desenharColabs(rows, rowsAnt) {
   rows.forEach(r => ((porDpto[r[C.dpto]] ??= {})[r[C.resp]] ??= []).push(r));
   const ant = {};
   rowsAnt.forEach(r => ((ant[r[C.dpto] + "|" + r[C.resp]]) ??= []).push(r));
-  const dptos = Object.keys(porDpto).sort((a, b) => a.localeCompare(b, "pt-BR"));
+  const dptos = Object.keys(porDpto).filter(d => contar(Object.values(porDpto[d]).flat()).base > 0)
+    .sort((a, b) => a.localeCompare(b, "pt-BR"));
   if (!dptos.length) { document.getElementById("colabs").innerHTML = `<div class="card empty">Nenhuma entrega com prazo neste período.</div>`; return; }
 
   document.getElementById("colabs").innerHTML = dptos.map(d => {
     const cd = contar(Object.values(porDpto[d]).flat());
     const pessoas = Object.entries(porDpto[d]).map(([nome, rs]) => ({ nome, c: contar(rs),
       a: ant[d + "|" + nome] ? contar(ant[d + "|" + nome]) : null }))
+      .filter(x => x.c.base > 0)
       .sort((x, y) => (y.c.pct ?? -1) - (x.c.pct ?? -1) || y.c.base - x.c.base);
     return `<details class="dept card" open style="padding:8px">
       <summary><span><span class="caret">›</span>${esc(d)}</span>
@@ -428,10 +432,11 @@ const sel = document.getElementById("fDpto");
 sel.innerHTML = `<option value="">Todos os departamentos</option>` +
   [...new Set(LINHAS.map(r => r[C.dpto]))].sort().map(d => `<option>${esc(d)}</option>`).join("");
 sel.onchange = () => { estado.dpto = sel.value; render(); };
-document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => { estado.p = b.dataset.p; render(); });
+document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => { estado.p = b.dataset.p; estado.ref = REF_PADRAO[b.dataset.p]; render(); });
 document.getElementById("prev").onclick = () => { estado.ref = deslocar(estado.p, estado.ref, -1); render(); };
 document.getElementById("next").onclick = () => { estado.ref = deslocar(estado.p, estado.ref, 1); render(); };
 render();
+addEventListener("resize", () => { clearTimeout(window._rz); window._rz = setTimeout(render, 150); });
 </script>
 </body>
 </html>
