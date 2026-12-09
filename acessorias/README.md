@@ -94,3 +94,16 @@ Como cada status do Acessórias é agrupado:
 | Fora do cálculo | Dispensada |
 
 O colaborador considerado é o **responsável pelo prazo** da entrega. A pasta `saida/` contém dados reais e não vai para o git.
+
+## 6. Documentos das entregas (guias, DARFs, demonstrativos)
+
+```
+python3 documentos.py --cnpj 53.935.288/0001-52                      # mês atual
+python3 documentos.py --cnpj 53935288000152 --inicio 2026-11-01 --fim 2026-11-30
+python3 documentos.py --todas --obrigacao DAS                         # todas as empresas ativas
+python3 documentos.py --todas --listar                                # só lista, sem baixar
+```
+
+Os arquivos são salvos em `saida/documentos/<CNPJ> - <Razão>/<AAAA-MM>/<obrigação>/<nome original>.pdf`,
+e um `indice.csv` lista todos os documentos. Ao rodar de novo, o que já foi baixado é pulado.
+Os links da API expiram, por isso cada execução pede links novos. Os downloads vêm de `app.acessorias.com`.
